@@ -1,5 +1,6 @@
 using HotelBookingTool.Data;
 using HotelBookingTool.Models;
+using System.Linq;
 
 namespace HotelBookingTool.Services
 {
@@ -31,10 +32,18 @@ namespace HotelBookingTool.Services
                 return new AvailabilityPrediction
                 {
                     RoomId = roomId,
-                    TargetDate = targetDate,
+                    PredictionDate = targetDate,
                     AvailabilityProbability = 0,
                     Confidence = 0,
-                    RecommendedBookingWindow = "Room not found"
+                    RecommendedAction = "Room not found",
+                    InfluencingFactors = new List<string> { "Room not found" },
+                    Metrics = new PredictionMetrics
+                    {
+                        AccuracyScore = 0,
+                        DataPointsUsed = 0,
+                        LastUpdated = DateTime.Now,
+                        ModelVersion = "1.0"
+                    }
                 };
             }
 
@@ -64,17 +73,29 @@ namespace HotelBookingTool.Services
             // Ensure probability is between 0 and 1
             availabilityProbability = Math.Max(0, Math.Min(1, availabilityProbability));
 
+            // Create influencing factors list
+            var influencingFactors = new List<string>();
+            if (seasonalPattern < 0.3) influencingFactors.Add("High seasonal demand");
+            if (dayOfWeekPattern < 0.3) influencingFactors.Add($"High demand on {targetDate.DayOfWeek}s");
+            if (advanceBookingPattern < 0.3) influencingFactors.Add("Typically booked well in advance");
+            if (influencingFactors.Count == 0) influencingFactors.Add("Normal booking patterns");
+
             return new AvailabilityPrediction
             {
                 RoomId = roomId,
                 RoomType = room.RoomType,
-                TargetDate = targetDate,
+                PredictionDate = targetDate,
                 AvailabilityProbability = availabilityProbability,
                 Confidence = confidence,
-                RecommendedBookingWindow = GetRecommendedBookingWindow(availabilityProbability, advanceBookingPattern),
-                SeasonalFactor = seasonalPattern,
-                DayOfWeekFactor = dayOfWeekPattern,
-                AdvanceBookingFactor = advanceBookingPattern
+                RecommendedAction = GetRecommendedBookingWindow(availabilityProbability, advanceBookingPattern),
+                InfluencingFactors = influencingFactors,
+                Metrics = new PredictionMetrics
+                {
+                    AccuracyScore = confidence,
+                    DataPointsUsed = roomBookings.Count,
+                    LastUpdated = DateTime.Now,
+                    ModelVersion = "1.0"
+                }
             };
         }
 
@@ -398,18 +419,7 @@ namespace HotelBookingTool.Services
         public double AverageStayLength { get; set; }
     }
 
-    public class AvailabilityPrediction
-    {
-        public int RoomId { get; set; }
-        public string RoomType { get; set; } = string.Empty;
-        public DateTime TargetDate { get; set; }
-        public double AvailabilityProbability { get; set; }
-        public double Confidence { get; set; }
-        public string RecommendedBookingWindow { get; set; } = string.Empty;
-        public double SeasonalFactor { get; set; }
-        public double DayOfWeekFactor { get; set; }
-        public double AdvanceBookingFactor { get; set; }
-    }
+
 
     public class PricingPrediction
     {

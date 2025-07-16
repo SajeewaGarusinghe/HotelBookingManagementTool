@@ -19,6 +19,13 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IPredictionService, PredictionService>();
 builder.Services.AddScoped<DataInitializationService>();
 
+// Register chatbot services
+builder.Services.AddScoped<IChatbotService, ChatbotService>();
+builder.Services.AddScoped<INaturalLanguageProcessor, NaturalLanguageProcessor>();
+builder.Services.AddScoped<IChatbotResponseGenerator, ChatbotResponseGenerator>();
+builder.Services.AddScoped<IPatternAnalysisService, PatternAnalysisService>();
+builder.Services.AddScoped<IAdvancedPredictionService, AdvancedPredictionService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline

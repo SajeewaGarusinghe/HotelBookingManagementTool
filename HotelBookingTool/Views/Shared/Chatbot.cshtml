@@ -1,0 +1,407 @@
+@{
+    ViewData["Title"] = "Booking Assistant";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-robot"></i> Booking Assistant
+                    </h4>
+                    <small>Ask me about availability, pricing, recommendations, and more!</small>
+                </div>
+                <div class="card-body" id="chatContainer" style="height: 500px; overflow-y: auto;">
+                    <div id="chatMessages">
+                        <div class="message bot-message">
+                            <div class="message-content">
+                                <strong>Booking Assistant:</strong>
+                                <p>Hello! I'm your intelligent booking assistant. I can help you with:</p>
+                                <ul>
+                                    <li>Check room availability predictions</li>
+                                    <li>Analyze pricing trends</li>
+                                    <li>Recommend optimal booking dates</li>
+                                    <li>Compare different room types</li>
+                                    <li>Provide seasonal insights</li>
+                                </ul>
+                                <p>What would you like to know?</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <!-- Quick suggestions -->
+                    <div id="quickReplies" class="mb-3" style="display: none;">
+                        <small class="text-muted">Quick replies:</small>
+                        <div id="quickRepliesContainer" class="mt-2"></div>
+                    </div>
+                    
+                    <!-- Input area -->
+                    <div class="input-group">
+                        <input type="text" id="userInput" class="form-control" placeholder="Ask me anything about bookings..." />
+                        <button class="btn btn-primary" id="sendButton" type="button">
+                            <i class="fas fa-paper-plane"></i> Send
+                        </button>
+                    </div>
+                    
+                    <!-- Example queries -->
+                    <div class="mt-2">
+                        <small class="text-muted">Try asking:</small>
+                        <div class="example-queries mt-1">
+                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="What's the availability for next weekend?">
+                                Next weekend availability
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="Show me pricing trends for deluxe rooms">
+                                Deluxe room pricing
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="Recommend the best dates to book">
+                                Best booking dates
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="Compare all room types">
+                                Compare rooms
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actionable insights -->
+            <div id="insightsContainer" class="mt-4" style="display: none;">
+                <h5>Suggested Actions</h5>
+                <div id="insightsCards" class="row"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.message {
+    margin-bottom: 15px;
+    padding: 10px;
+    border-radius: 10px;
+    max-width: 80%;
+}
+
+.user-message {
+    background-color: #007bff;
+    color: white;
+    margin-left: auto;
+    text-align: right;
+}
+
+.bot-message {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    margin-right: auto;
+}
+
+.message-content {
+    white-space: pre-wrap;
+}
+
+.typing-indicator {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    margin-right: auto;
+    padding: 10px;
+    border-radius: 10px;
+    max-width: 80%;
+}
+
+.typing-dots {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: #6c757d;
+    animation: typing 1.4s infinite ease-in-out;
+}
+
+.typing-dots:nth-child(1) { animation-delay: -0.32s; }
+.typing-dots:nth-child(2) { animation-delay: -0.16s; }
+
+@@keyframes typing {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+}
+
+.quick-reply-btn {
+    margin: 2px;
+    font-size: 0.875rem;
+}
+
+.example-query {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.example-query:hover {
+    transform: translateY(-1px);
+}
+
+.confidence-badge {
+    font-size: 0.75rem;
+    margin-left: 10px;
+}
+
+.insight-card {
+    transition: transform 0.2s;
+}
+
+.insight-card:hover {
+    transform: translateY(-2px);
+}
+
+#chatContainer {
+    background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);
+}
+</style>
+
+<script>
+    // Wait for jQuery to be available
+    function waitForJQuery() {
+        if (typeof $ !== 'undefined') {
+            // jQuery is loaded, initialize chatbot
+            initializeChatbot();
+        } else {
+            // jQuery not loaded yet, check again in 100ms
+            setTimeout(waitForJQuery, 100);
+        }
+    }
+
+    function initializeChatbot() {
+        let isTyping = false;
+        let sessionId = generateSessionId();
+
+        $(document).ready(function() {
+            console.log('Chatbot DOM ready');
+            console.log('Send button exists:', $('#sendButton').length > 0);
+            console.log('User input exists:', $('#userInput').length > 0);
+            console.log('jQuery version:', $.fn.jquery);
+
+            // Load initial suggestions
+            loadSuggestions();
+
+            // Send message on button click
+            $('#sendButton').click(function() {
+                console.log('Send button clicked');
+                sendMessage();
+            });
+
+            // Send message on Enter key
+            $('#userInput').keypress(function(e) {
+                if (e.which === 13) {
+                    console.log('Enter key pressed');
+                    sendMessage();
+                }
+            });
+
+            // Handle example query clicks
+            $('.example-query').click(function() {
+                const query = $(this).data('query');
+                console.log('Example query clicked:', query);
+                $('#userInput').val(query);
+                sendMessage();
+            });
+
+            // Auto-scroll to bottom
+            scrollToBottom();
+        });
+
+        function generateSessionId() {
+            return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function sendMessage() {
+            const message = $('#userInput').val().trim();
+            if (!message || isTyping) return;
+
+            console.log('Sending message:', message);
+
+            // Add user message to chat
+            addMessage(message, 'user');
+            $('#userInput').val('');
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            // Send to chatbot API
+            $.ajax({
+                url: '/api/chatbot/query',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    message: message,
+                    sessionId: sessionId
+                }),
+                success: function(response) {
+                    console.log('Chatbot response:', response);
+                    hideTypingIndicator();
+                    handleBotResponse(response);
+                },
+                error: function(xhr, status, error) {
+                    console.error('Chatbot API error:', xhr.status, xhr.responseText, error);
+                    hideTypingIndicator();
+                    addMessage(`I apologize, but I'm experiencing technical difficulties. Please try again later.\n\nError details: ${xhr.status} - ${error}`, 'bot');
+                }
+            });
+        }
+
+    function addMessage(message, sender) {
+        const messageClass = sender === 'user' ? 'user-message' : 'bot-message';
+        const senderName = sender === 'user' ? 'You' : 'Booking Assistant';
+        
+        const messageHtml = `
+            <div class="message ${messageClass}">
+                <div class="message-content">
+                    <strong>${senderName}:</strong>
+                    <div>${formatMessage(message)}</div>
+                </div>
+            </div>
+        `;
+        
+        $('#chatMessages').append(messageHtml);
+        scrollToBottom();
+    }
+
+    function formatMessage(message) {
+        // Convert line breaks to HTML
+        return message.replace(/\n/g, '<br>');
+    }
+
+    function handleBotResponse(response) {
+        // Add bot message
+        let messageContent = response.message;
+        
+        // Add confidence indicator
+        if (response.confidenceScore) {
+            const confidence = (response.confidenceScore * 100).toFixed(0);
+            const badgeClass = confidence > 70 ? 'bg-success' : confidence > 50 ? 'bg-warning' : 'bg-secondary';
+            messageContent += `<br><small><span class="badge ${badgeClass} confidence-badge">${confidence}% confidence</span></small>`;
+        }
+        
+        addMessage(messageContent, 'bot');
+
+        // Show quick replies
+        showQuickReplies(response.quickReplies);
+
+        // Show actionable insights
+        showInsights(response.insights);
+    }
+
+    function showQuickReplies(quickReplies) {
+        if (!quickReplies || quickReplies.length === 0) {
+            $('#quickReplies').hide();
+            return;
+        }
+
+        const container = $('#quickRepliesContainer');
+        container.empty();
+
+        quickReplies.forEach(function(reply) {
+            const button = $(`<button class="btn btn-sm btn-outline-primary quick-reply-btn me-1 mb-1">${reply.text}</button>`);
+            button.click(function() {
+                if (reply.action === 'book') {
+                    window.location.href = '/Booking/Create';
+                } else {
+                    $('#userInput').val(reply.value);
+                    sendMessage();
+                }
+            });
+            container.append(button);
+        });
+
+        $('#quickReplies').show();
+    }
+
+    function showInsights(insights) {
+        if (!insights || insights.length === 0) {
+            $('#insightsContainer').hide();
+            return;
+        }
+
+        const container = $('#insightsCards');
+        container.empty();
+
+        insights.forEach(function(insight) {
+            const card = $(`
+                <div class="col-md-6 mb-3">
+                    <div class="card insight-card h-100">
+                        <div class="card-body">
+                            <h6 class="card-title">${insight.title}</h6>
+                            <p class="card-text">${insight.description}</p>
+                            <a href="${insight.actionUrl}" class="btn btn-sm btn-primary">${insight.actionText}</a>
+                        </div>
+                    </div>
+                </div>
+            `);
+            container.append(card);
+        });
+
+        $('#insightsContainer').show();
+    }
+
+    function showTypingIndicator() {
+        if (isTyping) return;
+        isTyping = true;
+
+        const typingHtml = `
+            <div class="typing-indicator" id="typingIndicator">
+                <strong>Booking Assistant:</strong> 
+                <span class="typing-dots"></span>
+                <span class="typing-dots"></span>
+                <span class="typing-dots"></span>
+            </div>
+        `;
+
+        $('#chatMessages').append(typingHtml);
+        scrollToBottom();
+    }
+
+    function hideTypingIndicator() {
+        isTyping = false;
+        $('#typingIndicator').remove();
+    }
+
+    function scrollToBottom() {
+        const container = $('#chatContainer');
+        container.scrollTop(container[0].scrollHeight);
+    }
+
+    function loadSuggestions() {
+        $.ajax({
+            url: '/api/chatbot/suggestions',
+            method: 'GET',
+            success: function(suggestions) {
+                // Update example queries with fresh suggestions
+                updateExampleQueries(suggestions.slice(0, 4));
+            },
+            error: function() {
+                // Fallback suggestions are already in HTML
+            }
+        });
+    }
+
+    function updateExampleQueries(suggestions) {
+        const container = $('.example-queries');
+        container.empty();
+
+        suggestions.forEach(function(suggestion) {
+            const button = $(`<button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="${suggestion}">${getShortenedText(suggestion)}</button>`);
+            button.click(function() {
+                $('#userInput').val(suggestion);
+                sendMessage();
+            });
+            container.append(button);
+        });
+    }
+
+    function getShortenedText(text) {
+        return text.length > 25 ? text.substring(0, 25) + '...' : text;
+    }
+    } // End of initializeChatbot function
+
+    // Start waiting for jQuery to load
+    waitForJQuery();
+</script> 
