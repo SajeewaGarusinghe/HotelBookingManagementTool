@@ -402,3 +402,6 @@ appsettings.Development.json
 appsettings.Production.json
 appsettings.Staging.json
 secrets.json
+
+# Design documentation and project files
+design documentation/
