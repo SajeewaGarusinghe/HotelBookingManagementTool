@@ -2,159 +2,538 @@
     ViewData["Title"] = "Booking Assistant";
 }
 
-<div class="container">
-    <div class="row">
-        <div class="col-md-8 mx-auto">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">
-                        <i class="fas fa-robot"></i> Booking Assistant
-                    </h4>
-                    <small>Ask me about availability, pricing, recommendations, and more!</small>
+<!-- Floating Chat Button -->
+<div id="chatButton" class="chat-button">
+    <i class="fas fa-robot"></i>
+    <span class="chat-badge">AI</span>
+</div>
+
+<!-- Chat Modal Overlay -->
+<div id="chatModal" class="chat-modal">
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="chat-title">
+                <i class="fas fa-robot"></i>
+                <span>Booking Assistant</span>
+            </div>
+            <button id="closeChatBtn" class="chat-close-btn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Messages Area -->
+        <div id="chatMessages" class="chat-messages">
+            <div class="message bot-message">
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
                 </div>
-                <div class="card-body" id="chatContainer" style="height: 500px; overflow-y: auto;">
-                    <div id="chatMessages">
-                        <div class="message bot-message">
-                            <div class="message-content">
-                                <strong>Booking Assistant:</strong>
-                                <p>Hello! I'm your intelligent booking assistant. I can help you with:</p>
-                                <ul>
-                                    <li>Check room availability predictions</li>
-                                    <li>Analyze pricing trends</li>
-                                    <li>Recommend optimal booking dates</li>
-                                    <li>Compare different room types</li>
-                                    <li>Provide seasonal insights</li>
-                                </ul>
-                                <p>What would you like to know?</p>
-                            </div>
-                        </div>
+                <div class="message-content">
+                    <div class="message-text">
+                        <strong>Hi! I'm your AI booking assistant</strong> 🤖
+                        <p>I can help you with:</p>
+                        <ul class="help-list">
+                            <li>🔍 Check room availability predictions</li>
+                            <li>📊 Analyze pricing trends</li>
+                            <li>📅 Recommend optimal booking dates</li>
+                            <li>🏨 Compare different room types</li>
+                            <li>📈 Provide seasonal insights</li>
+                        </ul>
+                        <p>What would you like to know?</p>
                     </div>
-                </div>
-                <div class="card-footer">
-                    <!-- Quick suggestions -->
-                    <div id="quickReplies" class="mb-3" style="display: none;">
-                        <small class="text-muted">Quick replies:</small>
-                        <div id="quickRepliesContainer" class="mt-2"></div>
-                    </div>
-                    
-                    <!-- Input area -->
-                    <div class="input-group">
-                        <input type="text" id="userInput" class="form-control" placeholder="Ask me anything about bookings..." />
-                        <button class="btn btn-primary" id="sendButton" type="button">
-                            <i class="fas fa-paper-plane"></i> Send
-                        </button>
-                    </div>
-                    
-                    <!-- Example queries -->
-                    <div class="mt-2">
-                        <small class="text-muted">Try asking:</small>
-                        <div class="example-queries mt-1">
-                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="What's the availability for next weekend?">
-                                Next weekend availability
-                            </button>
-                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="Show me pricing trends for deluxe rooms">
-                                Deluxe room pricing
-                            </button>
-                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="Recommend the best dates to book">
-                                Best booking dates
-                            </button>
-                            <button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="Compare all room types">
-                                Compare rooms
-                            </button>
-                        </div>
-                    </div>
+                    <div class="message-time">Just now</div>
                 </div>
             </div>
+        </div>
 
-            <!-- Actionable insights -->
-            <div id="insightsContainer" class="mt-4" style="display: none;">
-                <h5>Suggested Actions</h5>
-                <div id="insightsCards" class="row"></div>
+        <!-- Typing Indicator (hidden by default) -->
+        <div id="typingIndicator" class="typing-indicator" style="display: none;">
+            <div class="message-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="typing-animation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <!-- Quick Replies -->
+        <div id="quickReplies" class="quick-replies" style="display: none;">
+            <div class="quick-replies-label">Quick replies:</div>
+            <div id="quickRepliesContainer" class="quick-replies-container"></div>
+        </div>
+
+        <!-- Example Queries -->
+        <div class="example-queries">
+            <div class="example-label">💡 Try asking:</div>
+            <div class="example-buttons">
+                <button class="example-btn" data-query="What's the availability for next weekend?">
+                    Next weekend availability
+                </button>
+                <button class="example-btn" data-query="Show me pricing trends for deluxe rooms">
+                    Deluxe room pricing
+                </button>
+                <button class="example-btn" data-query="Recommend the best dates to book">
+                    Best booking dates
+                </button>
+                <button class="example-btn" data-query="Compare all room types">
+                    Compare rooms
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <div class="input-container">
+                <input type="text" id="userInput" class="chat-input" placeholder="Ask me anything about bookings..." />
+                <button id="sendButton" class="send-button">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Actionable Insights -->
+<div id="insightsContainer" class="insights-container" style="display: none;">
+    <h5>💡 Suggested Actions</h5>
+    <div id="insightsCards" class="insights-grid"></div>
+</div>
+
 <style>
-.message {
-    margin-bottom: 15px;
-    padding: 10px;
+/* Floating Chat Button */
+.chat-button {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0, 123, 255, 0.3);
+    transition: all 0.3s ease;
+    z-index: 1000;
+    color: white;
+    font-size: 24px;
+    animation: pulse 2s infinite;
+}
+
+.chat-button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 25px rgba(0, 123, 255, 0.4);
+    animation: none;
+}
+
+.chat-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #dc3545;
+    color: white;
     border-radius: 10px;
-    max-width: 80%;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+/* Chat Modal */
+.chat-modal {
+    position: fixed;
+    top: 0;
+    right: -400px;
+    width: 400px;
+    height: 100vh;
+    background: white;
+    box-shadow: -2px 0 20px rgba(0, 0, 0, 0.1);
+    transition: right 0.3s ease;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-modal.active {
+    right: 0;
+}
+
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* Header */
+.chat-header {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.chat-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.chat-close-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.chat-close-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* Messages Area */
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    background: #f8f9fa;
+}
+
+.message {
+    display: flex;
+    margin-bottom: 20px;
+    animation: fadeInUp 0.3s ease;
+}
+
+.message-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #007bff;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    margin-right: 12px;
+    flex-shrink: 0;
 }
 
 .user-message {
-    background-color: #007bff;
-    color: white;
-    margin-left: auto;
-    text-align: right;
+    flex-direction: row-reverse;
 }
 
-.bot-message {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    margin-right: auto;
+.user-message .message-avatar {
+    background: #28a745;
+    margin-right: 0;
+    margin-left: 12px;
+}
+
+.user-message .message-avatar::before {
+    content: '👤';
+    font-size: 12px;
 }
 
 .message-content {
-    white-space: pre-wrap;
-}
-
-.typing-indicator {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    margin-right: auto;
-    padding: 10px;
-    border-radius: 10px;
     max-width: 80%;
 }
 
-.typing-dots {
-    display: inline-block;
-    width: 4px;
-    height: 4px;
+.user-message .message-content {
+    text-align: right;
+}
+
+.message-text {
+    background: white;
+    padding: 12px 16px;
+    border-radius: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    position: relative;
+}
+
+.user-message .message-text {
+    background: #007bff;
+    color: white;
+}
+
+.message-time {
+    font-size: 11px;
+    color: #6c757d;
+    margin-top: 5px;
+    padding: 0 16px;
+}
+
+.help-list {
+    margin: 10px 0;
+    padding-left: 0;
+    list-style: none;
+}
+
+.help-list li {
+    padding: 2px 0;
+}
+
+/* Typing Indicator */
+.typing-indicator {
+    display: flex;
+    align-items: center;
+    padding: 0 20px 10px;
+}
+
+.typing-animation {
+    background: white;
+    padding: 12px 16px;
+    border-radius: 18px;
+    display: flex;
+    gap: 4px;
+}
+
+.typing-animation span {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background-color: #6c757d;
+    background: #007bff;
     animation: typing 1.4s infinite ease-in-out;
 }
 
-.typing-dots:nth-child(1) { animation-delay: -0.32s; }
-.typing-dots:nth-child(2) { animation-delay: -0.16s; }
+.typing-animation span:nth-child(1) { animation-delay: -0.32s; }
+.typing-animation span:nth-child(2) { animation-delay: -0.16s; }
 
 @@keyframes typing {
-    0%, 80%, 100% { transform: scale(0); }
-    40% { transform: scale(1); }
+    0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+}
+
+/* Quick Replies */
+.quick-replies {
+    padding: 0 20px 15px;
+}
+
+.quick-replies-label {
+    font-size: 12px;
+    color: #6c757d;
+    margin-bottom: 8px;
+}
+
+.quick-replies-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
 }
 
 .quick-reply-btn {
-    margin: 2px;
-    font-size: 0.875rem;
-}
-
-.example-query {
+    background: #e9ecef;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-size: 12px;
     cursor: pointer;
     transition: all 0.2s;
 }
 
-.example-query:hover {
-    transform: translateY(-1px);
+.quick-reply-btn:hover {
+    background: #007bff;
+    color: white;
 }
 
-.confidence-badge {
-    font-size: 0.75rem;
-    margin-left: 10px;
+/* Example Queries */
+.example-queries {
+    padding: 15px 20px;
+    border-top: 1px solid #e9ecef;
+    background: white;
+}
+
+.example-label {
+    font-size: 12px;
+    color: #6c757d;
+    margin-bottom: 10px;
+}
+
+.example-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.example-btn {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    padding: 6px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #495057;
+}
+
+.example-btn:hover {
+    background: #007bff;
+    color: white;
+    border-color: #007bff;
+}
+
+/* Input Area */
+.chat-input-area {
+    padding: 15px 20px;
+    background: white;
+    border-top: 1px solid #e9ecef;
+}
+
+.input-container {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.chat-input {
+    flex: 1;
+    border: 1px solid #e9ecef;
+    border-radius: 20px;
+    padding: 10px 15px;
+    outline: none;
+    font-size: 14px;
+    transition: border-color 0.2s;
+}
+
+.chat-input:focus {
+    border-color: #007bff;
+}
+
+.send-button {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: #007bff;
+    color: white;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.send-button:hover {
+    background: #0056b3;
+    transform: scale(1.05);
+}
+
+.send-button:disabled {
+    background: #6c757d;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Insights */
+.insights-container {
+    position: fixed;
+    bottom: 100px;
+    right: 20px;
+    width: 350px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    padding: 15px;
+    z-index: 999;
+}
+
+.insights-grid {
+    display: grid;
+    gap: 10px;
 }
 
 .insight-card {
-    transition: transform 0.2s;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 12px;
+    transition: all 0.2s;
 }
 
 .insight-card:hover {
     transform: translateY(-2px);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-#chatContainer {
-    background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);
+.insight-card h6 {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+    color: #495057;
+}
+
+.insight-card p {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.insight-card .btn {
+    font-size: 11px;
+    padding: 4px 8px;
+}
+
+/* Animations */
+@@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@@keyframes pulse {
+    0% {
+        box-shadow: 0 4px 20px rgba(0, 123, 255, 0.3);
+    }
+    50% {
+        box-shadow: 0 4px 25px rgba(0, 123, 255, 0.5);
+        transform: scale(1.05);
+    }
+    100% {
+        box-shadow: 0 4px 20px rgba(0, 123, 255, 0.3);
+    }
+}
+
+/* Responsive */
+@@media (max-width: 768px) {
+    .chat-modal {
+        width: 100vw;
+        right: -100vw;
+    }
+    
+    .insights-container {
+        width: calc(100vw - 40px);
+        right: 20px;
+    }
+}
+
+/* Scrollbar Styling */
+.chat-messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+.chat-messages::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
 }
 </style>
 
@@ -180,6 +559,25 @@
             console.log('User input exists:', $('#userInput').length > 0);
             console.log('jQuery version:', $.fn.jquery);
 
+            // Modal functionality
+            $('#chatButton').click(function() {
+                console.log('Chat button clicked - opening modal');
+                $('#chatModal').addClass('active');
+                $('#userInput').focus();
+            });
+
+            $('#closeChatBtn').click(function() {
+                console.log('Close button clicked - closing modal');
+                $('#chatModal').removeClass('active');
+            });
+
+            // Close modal when clicking outside
+            $('#chatModal').click(function(e) {
+                if (e.target === this) {
+                    $('#chatModal').removeClass('active');
+                }
+            });
+
             // Load initial suggestions
             loadSuggestions();
 
@@ -198,7 +596,7 @@
             });
 
             // Handle example query clicks
-            $('.example-query').click(function() {
+            $('.example-btn').click(function() {
                 const query = $(this).data('query');
                 console.log('Example query clicked:', query);
                 $('#userInput').val(query);
@@ -254,9 +652,15 @@
         
         const messageHtml = `
             <div class="message ${messageClass}">
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
                 <div class="message-content">
-                    <strong>${senderName}:</strong>
-                    <div>${formatMessage(message)}</div>
+                    <div class="message-text">
+                        <strong>${senderName}:</strong>
+                        <div>${formatMessage(message)}</div>
+                    </div>
+                    <div class="message-time">Just now</div>
                 </div>
             </div>
         `;
@@ -300,7 +704,7 @@
         container.empty();
 
         quickReplies.forEach(function(reply) {
-            const button = $(`<button class="btn btn-sm btn-outline-primary quick-reply-btn me-1 mb-1">${reply.text}</button>`);
+            const button = $(`<button class="quick-reply-btn">${reply.text}</button>`);
             button.click(function() {
                 if (reply.action === 'book') {
                     window.location.href = '/Booking/Create';
@@ -326,14 +730,10 @@
 
         insights.forEach(function(insight) {
             const card = $(`
-                <div class="col-md-6 mb-3">
-                    <div class="card insight-card h-100">
-                        <div class="card-body">
-                            <h6 class="card-title">${insight.title}</h6>
-                            <p class="card-text">${insight.description}</p>
-                            <a href="${insight.actionUrl}" class="btn btn-sm btn-primary">${insight.actionText}</a>
-                        </div>
-                    </div>
+                <div class="insight-card">
+                    <h6>${insight.title}</h6>
+                    <p>${insight.description}</p>
+                    <a href="${insight.actionUrl}" class="btn btn-sm btn-primary">${insight.actionText}</a>
                 </div>
             `);
             container.append(card);
@@ -348,10 +748,14 @@
 
         const typingHtml = `
             <div class="typing-indicator" id="typingIndicator">
-                <strong>Booking Assistant:</strong> 
-                <span class="typing-dots"></span>
-                <span class="typing-dots"></span>
-                <span class="typing-dots"></span>
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="typing-animation">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
             </div>
         `;
 
@@ -365,7 +769,7 @@
     }
 
     function scrollToBottom() {
-        const container = $('#chatContainer');
+        const container = $('#chatMessages'); // Changed from chatContainer to chatMessages
         container.scrollTop(container[0].scrollHeight);
     }
 
@@ -384,11 +788,11 @@
     }
 
     function updateExampleQueries(suggestions) {
-        const container = $('.example-queries');
+        const container = $('.example-buttons');
         container.empty();
 
         suggestions.forEach(function(suggestion) {
-            const button = $(`<button class="btn btn-sm btn-outline-secondary me-1 mb-1 example-query" data-query="${suggestion}">${getShortenedText(suggestion)}</button>`);
+            const button = $(`<button class="example-btn" data-query="${suggestion}">${getShortenedText(suggestion)}</button>`);
             button.click(function() {
                 $('#userInput').val(suggestion);
                 sendMessage();
