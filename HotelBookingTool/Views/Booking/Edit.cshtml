@@ -1,0 +1,187 @@
+@model HotelBookingTool.Models.ViewModels.EditBookingViewModel
+
+@{
+    ViewData["Title"] = "Edit Booking";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-12">
+            <h2>Edit Booking</h2>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h4>Booking Information</h4>
+                    <small class="text-muted">Booking ID: @Model.BookingId | Created: @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm") | Status: @Model.Status</small>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post" id="editBookingForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="BookingId" />
+                        <input type="hidden" asp-for="Status" />
+                        <input type="hidden" asp-for="CreatedDate" />
+                        <input type="hidden" asp-for="TotalAmount" />
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="GuestName" class="form-label"></label>
+                                    <input asp-for="GuestName" class="form-control" />
+                                    <span asp-validation-for="GuestName" class="text-danger"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="ContactEmail" class="form-label"></label>
+                                    <input asp-for="ContactEmail" class="form-control" type="email" />
+                                    <span asp-validation-for="ContactEmail" class="text-danger"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="ContactPhone" class="form-label"></label>
+                                    <input asp-for="ContactPhone" class="form-control" type="tel" />
+                                    <span asp-validation-for="ContactPhone" class="text-danger"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Notes" class="form-label"></label>
+                                    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                                    <span asp-validation-for="Notes" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="CheckInDate" class="form-label"></label>
+                                    <input asp-for="CheckInDate" class="form-control" type="date" onchange="updateAvailableRooms()" />
+                                    <span asp-validation-for="CheckInDate" class="text-danger"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="CheckOutDate" class="form-label"></label>
+                                    <input asp-for="CheckOutDate" class="form-control" type="date" onchange="updateAvailableRooms()" />
+                                    <span asp-validation-for="CheckOutDate" class="text-danger"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="RoomId" class="form-label"></label>
+                                    <select asp-for="RoomId" class="form-select" onchange="calculateTotal()">
+                                        <option value="">-- Select Room --</option>
+                                        @foreach (var room in Model.AvailableRooms)
+                                        {
+                                            <option value="@room.RoomId" 
+                                                    data-price="@room.BasePrice" 
+                                                    data-capacity="@room.Capacity"
+                                                    selected="@(room.RoomId == Model.RoomId)">
+                                                @room.RoomType - Room @room.RoomId (£@room.BasePrice/night, Capacity: @room.Capacity)
+                                            </option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="RoomId" class="text-danger"></span>
+                                </div>
+
+                                <div class="alert alert-info">
+                                    <strong>Current Total: £@Model.TotalAmount.ToString("F2")</strong><br />
+                                    <span id="estimatedTotal" style="display: none;">
+                                        <strong>New Estimated Total: £<span id="totalAmount">0.00</span></strong>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-12">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save"></i> Update Booking
+                                        </button>
+                                        <a asp-action="Details" asp-route-id="@Model.BookingId" class="btn btn-secondary">
+                                            <i class="fas fa-arrow-left"></i> Back to Details
+                                        </a>
+                                    </div>
+                                    <div>
+                                        @if (Model.Status == BookingStatus.Pending || Model.Status == BookingStatus.Confirmed)
+                                        {
+                                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                                                <i class="fas fa-times"></i> Cancel Booking
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+@if (Model.Status == BookingStatus.Pending || Model.Status == BookingStatus.Confirmed)
+{
+    <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cancelModalLabel">Cancel Booking</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to cancel this booking? This action cannot be undone.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <form asp-action="Cancel" asp-route-id="@Model.BookingId" method="post" style="display: inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger">Cancel Booking</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        function calculateTotal() {
+            const roomSelect = document.getElementById('RoomId');
+            const checkInDate = new Date(document.getElementById('CheckInDate').value);
+            const checkOutDate = new Date(document.getElementById('CheckOutDate').value);
+            const totalSpan = document.getElementById('totalAmount');
+            const estimatedDiv = document.getElementById('estimatedTotal');
+            
+            if (roomSelect.value && checkInDate && checkOutDate && checkOutDate > checkInDate) {
+                const selectedOption = roomSelect.options[roomSelect.selectedIndex];
+                const pricePerNight = parseFloat(selectedOption.getAttribute('data-price'));
+                const nights = Math.ceil((checkOutDate - checkInDate) / (1000 * 60 * 60 * 24));
+                const total = pricePerNight * nights;
+                
+                totalSpan.textContent = total.toFixed(2);
+                estimatedDiv.style.display = 'block';
+            } else {
+                estimatedDiv.style.display = 'none';
+            }
+        }
+
+        function updateAvailableRooms() {
+            const checkInDate = document.getElementById('CheckInDate').value;
+            const checkOutDate = document.getElementById('CheckOutDate').value;
+            
+            if (checkInDate && checkOutDate) {
+                calculateTotal();
+            }
+        }
+
+        // Calculate total on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            calculateTotal();
+        });
+
+        // Update total when dates change
+        document.getElementById('CheckInDate').addEventListener('change', calculateTotal);
+        document.getElementById('CheckOutDate').addEventListener('change', calculateTotal);
+    </script>
+} 

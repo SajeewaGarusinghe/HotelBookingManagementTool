@@ -327,5 +327,20 @@ namespace HotelBookingTool.Controllers
 
             return RedirectToAction(nameof(Details), new { id });
         }
+
+        // Cancel booking
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var booking = await _bookingService.GetBookingByIdAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // Use the ChangeStatus method to cancel the booking
+            return await ChangeStatus(id, BookingStatus.Cancelled);
+        }
     }
 } 
