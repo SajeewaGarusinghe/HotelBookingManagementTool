@@ -1,0 +1,194 @@
+@model HotelBookingTool.Models.ViewModels.BookingDetailsViewModel
+
+@{
+    ViewData["Title"] = "Booking Details";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-12">
+            <h2>Booking Details</h2>
+            
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-header">
+                    <h4>Booking Information</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="row">
+                                <dt class="col-sm-4">Booking ID:</dt>
+                                <dd class="col-sm-8">@Model.Booking.BookingId</dd>
+                                
+                                <dt class="col-sm-4">Guest Name:</dt>
+                                <dd class="col-sm-8">@Model.Booking.GuestName</dd>
+                                
+                                <dt class="col-sm-4">Email:</dt>
+                                <dd class="col-sm-8">@Model.Booking.ContactEmail</dd>
+                                
+                                <dt class="col-sm-4">Phone:</dt>
+                                <dd class="col-sm-8">@Model.Booking.ContactPhone</dd>
+                                
+                                <dt class="col-sm-4">Status:</dt>
+                                <dd class="col-sm-8">
+                                    <span class="badge @(Model.Booking.Status switch 
+                                    {
+                                        BookingStatus.Pending => "bg-warning",
+                                        BookingStatus.Confirmed => "bg-success",
+                                        BookingStatus.CheckedIn => "bg-info",
+                                        BookingStatus.CheckedOut => "bg-secondary",
+                                        BookingStatus.Cancelled => "bg-danger",
+                                        _ => "bg-primary"
+                                    })">
+                                        @Model.Booking.Status
+                                    </span>
+                                </dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl class="row">
+                                <dt class="col-sm-4">Room:</dt>
+                                <dd class="col-sm-8">@Model.Booking.Room?.RoomType (@Model.Booking.Room?.RoomId)</dd>
+                                
+                                <dt class="col-sm-4">Check-in Date:</dt>
+                                <dd class="col-sm-8">@Model.Booking.CheckInDate.ToString("dd/MM/yyyy")</dd>
+                                
+                                <dt class="col-sm-4">Check-out Date:</dt>
+                                <dd class="col-sm-8">@Model.Booking.CheckOutDate.ToString("dd/MM/yyyy")</dd>
+                                
+                                <dt class="col-sm-4">Number of Nights:</dt>
+                                <dd class="col-sm-8">@((Model.Booking.CheckOutDate - Model.Booking.CheckInDate).Days)</dd>
+                                
+                                <dt class="col-sm-4">Total Amount:</dt>
+                                <dd class="col-sm-8">£@Model.Booking.TotalAmount.ToString("F2")</dd>
+                                
+                                <dt class="col-sm-4">Created Date:</dt>
+                                <dd class="col-sm-8">@Model.Booking.CreatedDate.ToString("dd/MM/yyyy HH:mm")</dd>
+                            </dl>
+                        </div>
+                    </div>
+                    
+                    @if (!string.IsNullOrEmpty(Model.Booking.Notes))
+                    {
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                <h5>Notes:</h5>
+                                <p class="border p-3 bg-light">@Model.Booking.Notes</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (Model.SpecialRequests.Any())
+            {
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h4>Special Requests</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Description</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var request in Model.SpecialRequests)
+                                    {
+                                        <tr>
+                                            <td>@request.RequestType</td>
+                                            <td>@request.Description</td>
+                                            <td>
+                                                <span class="badge @(request.Priority switch 
+                                                {
+                                                    RequestPriority.Low => "bg-success",
+                                                    RequestPriority.Medium => "bg-warning",
+                                                    RequestPriority.High => "bg-danger",
+                                                    _ => "bg-primary"
+                                                })">
+                                                    @request.Priority
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge @(request.Status switch 
+                                                {
+                                                    RequestStatus.Pending => "bg-warning",
+                                                    RequestStatus.InProgress => "bg-info",
+                                                    RequestStatus.Completed => "bg-success",
+                                                    RequestStatus.Cancelled => "bg-danger",
+                                                    _ => "bg-primary"
+                                                })">
+                                                    @request.Status
+                                                </span>
+                                            </td>
+                                            <td>@request.Notes</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="mt-4">
+                @if (Model.CanEdit)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Booking.BookingId" class="btn btn-warning">
+                        <i class="fas fa-edit"></i> Edit Booking
+                    </a>
+                }
+                
+                @if (Model.CanCancel)
+                {
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                        <i class="fas fa-times"></i> Cancel Booking
+                    </button>
+                }
+                
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Bookings
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+@if (Model.CanCancel)
+{
+    <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cancelModalLabel">Cancel Booking</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to cancel this booking? This action cannot be undone.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <form asp-action="Cancel" asp-route-id="@Model.Booking.BookingId" method="post" style="display: inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger">Cancel Booking</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+} 
