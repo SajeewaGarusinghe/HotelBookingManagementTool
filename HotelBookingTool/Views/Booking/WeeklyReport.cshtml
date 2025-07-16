@@ -1,0 +1,332 @@
+@model HotelBookingTool.Models.ViewModels.WeeklyReportViewModel
+
+@{
+    ViewData["Title"] = "Weekly Report";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">
+        <i class="bi bi-calendar-week text-primary"></i> Weekly Report
+    </h1>
+    <div class="d-flex gap-2">
+        <form method="get" class="d-flex gap-2">
+            <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" 
+                   class="form-control" style="width: auto;" />
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-clockwise"></i> Load Week
+            </button>
+        </form>
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<!-- Week Navigation -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-1">Week of @Model.StartDate.ToString("MMMM dd") - @Model.EndDate.ToString("MMMM dd, yyyy")</h5>
+                <p class="text-muted mb-0">
+                    @Model.TotalBookings booking(s) • @Model.TotalRequests request(s) • @Model.TotalRevenue.ToString("C") revenue
+                </p>
+            </div>
+            <div class="btn-group" role="group">
+                <a href="@Url.Action("WeeklyReport", new { startDate = Model.StartDate.AddDays(-7) })" 
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-chevron-left"></i> Previous Week
+                </a>
+                <a href="@Url.Action("WeeklyReport", new { startDate = Model.StartDate.AddDays(7) })" 
+                   class="btn btn-outline-secondary">
+                    Next Week <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Weekly Calendar View -->
+<div class="row mb-4">
+    @foreach (var day in Model.Days)
+    {
+        <div class="col-md-1 col-12 mb-3">
+            <div class="card h-100">
+                <div class="card-header text-center @(day.Date.Date == DateTime.Today ? "bg-primary text-white" : "bg-light")">
+                    <div class="fw-bold">@day.Date.ToString("ddd")</div>
+                    <div class="small">@day.Date.ToString("MMM dd")</div>
+                </div>
+                <div class="card-body p-2">
+                    <!-- Bookings for this day -->
+                    @if (day.Bookings.Any())
+                    {
+                        <div class="mb-2">
+                            <small class="fw-bold text-primary d-block">
+                                <i class="bi bi-calendar-check"></i> Bookings (@day.Bookings.Count)
+                            </small>
+                            @foreach (var booking in day.Bookings.Take(3))
+                            {
+                                <div class="small mb-1 p-1 bg-light rounded">
+                                    <div class="fw-bold">@booking.GuestName</div>
+                                    <div class="text-muted small">
+                                        @(booking.Room?.RoomType ?? "Room " + booking.RoomId)
+                                    </div>
+                                    <div class="small">
+                                        @{
+                                            var statusIcon = booking.Status switch
+                                            {
+                                                HotelBookingTool.Models.BookingStatus.CheckedIn => "bi-box-arrow-in-right text-success",
+                                                HotelBookingTool.Models.BookingStatus.CheckedOut => "bi-box-arrow-right text-secondary",
+                                                HotelBookingTool.Models.BookingStatus.Confirmed => "bi-check-circle text-primary",
+                                                _ => "bi-clock text-warning"
+                                            };
+                                        }
+                                        <i class="@statusIcon"></i> @booking.Status
+                                    </div>
+                                </div>
+                            }
+                            @if (day.Bookings.Count > 3)
+                            {
+                                <small class="text-muted">+@(day.Bookings.Count - 3) more...</small>
+                            }
+                        </div>
+                    }
+
+                    <!-- Special Requests for this day -->
+                    @if (day.SpecialRequests.Any())
+                    {
+                        <div>
+                            <small class="fw-bold text-info d-block">
+                                <i class="bi bi-star"></i> Requests (@day.SpecialRequests.Count)
+                            </small>
+                            @foreach (var request in day.SpecialRequests.Take(2))
+                            {
+                                <div class="small mb-1 p-1 bg-info bg-opacity-10 rounded">
+                                    <div class="fw-bold">@request.RequestType</div>
+                                    <div class="text-muted small text-truncate">
+                                        @request.Description
+                                    </div>
+                                    @{
+                                        var priorityClass = request.Priority switch
+                                        {
+                                            HotelBookingTool.Models.RequestPriority.High => "text-danger",
+                                            HotelBookingTool.Models.RequestPriority.Medium => "text-warning",
+                                            _ => "text-success"
+                                        };
+                                    }
+                                    <small class="@priorityClass">@request.Priority Priority</small>
+                                </div>
+                            }
+                            @if (day.SpecialRequests.Count > 2)
+                            {
+                                <small class="text-muted">+@(day.SpecialRequests.Count - 2) more...</small>
+                            }
+                        </div>
+                    }
+
+                    @if (!day.Bookings.Any() && !day.SpecialRequests.Any())
+                    {
+                        <div class="text-center text-muted small">
+                            <i class="bi bi-calendar-x"></i>
+                            <div>No activity</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart text-primary"></i> Bookings by Room Type</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.BookingsByRoomType.Any())
+                {
+                    @foreach (var roomType in Model.BookingsByRoomType)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>@roomType.Key</span>
+                            <div class="d-flex align-items-center">
+                                <div class="progress me-2" style="width: 100px; height: 8px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: @(roomType.Value * 100.0 / Model.BookingsByRoomType.Values.Max())%"></div>
+                                </div>
+                                <span class="badge bg-primary">@roomType.Value</span>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No bookings this week</p>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-star text-info"></i> Requests by Type</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.RequestsByType.Any())
+                {
+                    @foreach (var requestType in Model.RequestsByType)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>@requestType.Key</span>
+                            <div class="d-flex align-items-center">
+                                <div class="progress me-2" style="width: 100px; height: 8px;">
+                                    <div class="progress-bar bg-info" role="progressbar" 
+                                         style="width: @(requestType.Value * 100.0 / Model.RequestsByType.Values.Max())%"></div>
+                                </div>
+                                <span class="badge bg-info">@requestType.Value</span>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No special requests this week</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Daily View -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-list-ul"></i> Detailed Daily Breakdown</h5>
+    </div>
+    <div class="card-body">
+        @foreach (var day in Model.Days)
+        {
+            <div class="border-bottom pb-3 mb-3">
+                <h6 class="fw-bold @(day.Date.Date == DateTime.Today ? "text-primary" : "")">
+                    @day.Date.ToString("dddd, MMMM dd, yyyy")
+                    @if (day.Date.Date == DateTime.Today)
+                    {
+                        <span class="badge bg-primary">Today</span>
+                    }
+                </h6>
+                
+                <div class="row">
+                    <div class="col-md-8">
+                        @if (day.Bookings.Any())
+                        {
+                            <h6 class="text-primary mb-2">
+                                <i class="bi bi-calendar-check"></i> Bookings (@day.Bookings.Count)
+                            </h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Guest</th>
+                                            <th>Room</th>
+                                            <th>Status</th>
+                                            <th>Check-in</th>
+                                            <th>Check-out</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var booking in day.Bookings)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <a asp-action="Details" asp-route-id="@booking.BookingId" class="text-decoration-none">
+                                                        @booking.GuestName
+                                                    </a>
+                                                </td>
+                                                <td>@(booking.Room?.RoomType ?? "Room " + booking.RoomId)</td>
+                                                <td>
+                                                    @{
+                                                        var statusClass = booking.Status switch
+                                                        {
+                                                            HotelBookingTool.Models.BookingStatus.Pending => "bg-warning",
+                                                            HotelBookingTool.Models.BookingStatus.Confirmed => "bg-primary",
+                                                            HotelBookingTool.Models.BookingStatus.CheckedIn => "bg-success",
+                                                            HotelBookingTool.Models.BookingStatus.CheckedOut => "bg-secondary",
+                                                            HotelBookingTool.Models.BookingStatus.Cancelled => "bg-danger",
+                                                            _ => "bg-light"
+                                                        };
+                                                    }
+                                                    <span class="badge @statusClass">@booking.Status</span>
+                                                </td>
+                                                <td>@booking.CheckInDate.ToString("MMM dd")</td>
+                                                <td>@booking.CheckOutDate.ToString("MMM dd")</td>
+                                                <td>@booking.TotalAmount.ToString("C")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted">No bookings for this day</p>
+                        }
+                    </div>
+                    
+                    <div class="col-md-4">
+                        @if (day.SpecialRequests.Any())
+                        {
+                            <h6 class="text-info mb-2">
+                                <i class="bi bi-star"></i> Special Requests (@day.SpecialRequests.Count)
+                            </h6>
+                            @foreach (var request in day.SpecialRequests)
+                            {
+                                <div class="border rounded p-2 mb-2">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <strong>@request.RequestType</strong>
+                                            @{
+                                                var priorityClass = request.Priority switch
+                                                {
+                                                    HotelBookingTool.Models.RequestPriority.High => "bg-danger",
+                                                    HotelBookingTool.Models.RequestPriority.Medium => "bg-warning",
+                                                    _ => "bg-success"
+                                                };
+                                            }
+                                            <span class="badge @priorityClass">@request.Priority</span>
+                                        </div>
+                                        @{
+                                            var statusBadge = request.Status switch
+                                            {
+                                                HotelBookingTool.Models.RequestStatus.Completed => "bg-success",
+                                                HotelBookingTool.Models.RequestStatus.InProgress => "bg-primary",
+                                                HotelBookingTool.Models.RequestStatus.Pending => "bg-warning",
+                                                _ => "bg-secondary"
+                                            };
+                                        }
+                                        <span class="badge @statusBadge">@request.Status</span>
+                                    </div>
+                                    <p class="small text-muted mb-0 mt-1">@request.Description</p>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted">No special requests for this day</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        @@media print {
+            .btn, .card-header .d-flex .btn-group { display: none !important; }
+            .col-md-1 { width: 14.28% !important; }
+        }
+    </style>
+} 

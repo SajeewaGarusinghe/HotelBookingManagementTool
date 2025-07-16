@@ -1,0 +1,190 @@
+@model HotelBookingTool.Models.ViewModels.BookingIndexViewModel
+
+@{
+    ViewData["Title"] = "Bookings";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">
+        <i class="bi bi-calendar-check text-primary"></i> Bookings Management
+    </h1>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> New Booking
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-funnel"></i> Filters</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label for="statusFilter" class="form-label">Status</label>
+                <select class="form-select" name="statusFilter" id="statusFilter">
+                    <option value="">All Statuses</option>
+                    <option value="Pending" selected="@(Model.StatusFilter == "Pending")">Pending</option>
+                    <option value="Confirmed" selected="@(Model.StatusFilter == "Confirmed")">Confirmed</option>
+                    <option value="CheckedIn" selected="@(Model.StatusFilter == "CheckedIn")">Checked In</option>
+                    <option value="CheckedOut" selected="@(Model.StatusFilter == "CheckedOut")">Checked Out</option>
+                    <option value="Cancelled" selected="@(Model.StatusFilter == "Cancelled")">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="dateFrom" class="form-label">From Date</label>
+                <input type="date" class="form-control" name="dateFrom" id="dateFrom" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label for="dateTo" class="form-label">To Date</label>
+                <input type="date" class="form-control" name="dateTo" id="dateTo" value="@Model.DateTo?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label for="searchTerm" class="form-label">Search</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" name="searchTerm" id="searchTerm" 
+                           placeholder="Guest name, email, room..." value="@Model.SearchTerm" />
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+        <div class="mt-3">
+            <a href="@Url.Action("Index")" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-clockwise"></i> Clear Filters
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Bookings Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Bookings (@Model.Bookings.Count)</h5>
+        <div>
+            <a asp-action="WeeklyReport" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-calendar-week"></i> Weekly Report
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Bookings.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Guest</th>
+                            <th>Room</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Status</th>
+                            <th>Total</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var booking in Model.Bookings)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>#@booking.BookingId</strong>
+                                    @if (booking.IsRecurring)
+                                    {
+                                        <small class="badge bg-info">Recurring</small>
+                                    }
+                                </td>
+                                <td>
+                                    <div>
+                                        <strong>@booking.GuestName</strong>
+                                        <br>
+                                        <small class="text-muted">@booking.ContactEmail</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (booking.Room != null)
+                                    {
+                                        <span class="badge bg-secondary">@booking.Room.RoomType</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Room @booking.RoomId</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div>
+                                        @booking.CheckInDate.ToString("MMM dd, yyyy")
+                                        <br>
+                                        <small class="text-muted">@booking.CheckInDate.ToString("ddd")</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div>
+                                        @booking.CheckOutDate.ToString("MMM dd, yyyy")
+                                        <br>
+                                        <small class="text-muted">@booking.NightCount night(s)</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    @{
+                                        var statusClass = booking.Status switch
+                                        {
+                                            HotelBookingTool.Models.BookingStatus.Pending => "bg-warning",
+                                            HotelBookingTool.Models.BookingStatus.Confirmed => "bg-primary",
+                                            HotelBookingTool.Models.BookingStatus.CheckedIn => "bg-success",
+                                            HotelBookingTool.Models.BookingStatus.CheckedOut => "bg-secondary",
+                                            HotelBookingTool.Models.BookingStatus.Cancelled => "bg-danger",
+                                            _ => "bg-light"
+                                        };
+                                    }
+                                    <span class="badge @statusClass">@booking.Status</span>
+                                </td>
+                                <td>
+                                    <strong>@booking.TotalAmount.ToString("C")</strong>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="Details" asp-route-id="@booking.BookingId" 
+                                           class="btn btn-sm btn-outline-primary" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        @if (booking.Status == HotelBookingTool.Models.BookingStatus.Pending || 
+                                             booking.Status == HotelBookingTool.Models.BookingStatus.Confirmed)
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@booking.BookingId" 
+                                               class="btn btn-sm btn-outline-secondary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-calendar-x display-1 text-muted"></i>
+                <h4 class="mt-3">No bookings found</h4>
+                <p class="text-muted">Try adjusting your filters or create a new booking.</p>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create First Booking
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-submit form when filters change
+        document.getElementById('statusFilter').addEventListener('change', function() {
+            this.form.submit();
+        });
+    </script>
+} 
