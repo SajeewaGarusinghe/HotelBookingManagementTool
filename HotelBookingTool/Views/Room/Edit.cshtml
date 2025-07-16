@@ -1,0 +1,257 @@
+@model HotelBookingTool.Models.ViewModels.EditRoomViewModel
+
+@{
+    ViewData["Title"] = $"Edit Room - {Model.RoomType}";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <h2>Edit Room</h2>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h4>Room Information</h4>
+                    <small class="text-muted">Room ID: @Model.RoomId | Total Bookings: @Model.TotalBookings</small>
+                </div>
+                <div class="card-body">
+                    @if (Model.HasActiveBookings)
+                    {
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <strong>Warning:</strong> This room has active bookings. Changes to price and capacity may affect existing reservations.
+                        </div>
+                    }
+                    
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="RoomId" />
+                        <input type="hidden" asp-for="HasActiveBookings" />
+                        <input type="hidden" asp-for="TotalBookings" />
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="RoomType" class="form-label"></label>
+                                    <input asp-for="RoomType" class="form-control" placeholder="e.g., Standard, Deluxe, Suite" />
+                                    <span asp-validation-for="RoomType" class="text-danger"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Capacity" class="form-label"></label>
+                                    <input asp-for="Capacity" class="form-control" type="number" min="1" max="10" />
+                                    <span asp-validation-for="Capacity" class="text-danger"></span>
+                                    <div class="form-text">Maximum number of guests this room can accommodate</div>
+                                    @if (Model.HasActiveBookings)
+                                    {
+                                        <div class="form-text text-warning">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            Changing capacity may affect existing bookings
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="BasePrice" class="form-label"></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">£</span>
+                                        <input asp-for="BasePrice" class="form-control" type="number" step="0.01" min="0.01" />
+                                    </div>
+                                    <span asp-validation-for="BasePrice" class="text-danger"></span>
+                                    <div class="form-text">Base price per night in GBP</div>
+                                    @if (Model.HasActiveBookings)
+                                    {
+                                        <div class="form-text text-warning">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            Changing price may affect future bookings only
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input asp-for="IsActive" class="form-check-input" />
+                                        <label asp-for="IsActive" class="form-check-label">
+                                            Room is available for booking
+                                        </label>
+                                    </div>
+                                    <span asp-validation-for="IsActive" class="text-danger"></span>
+                                    @if (Model.HasActiveBookings && !Model.IsActive)
+                                    {
+                                        <div class="form-text text-danger">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            Deactivating this room will prevent new bookings but won't affect existing ones
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Description" class="form-label"></label>
+                                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Brief description of the room..."></textarea>
+                                    <span asp-validation-for="Description" class="text-danger"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="AmenitiesText" class="form-label">Amenities</label>
+                                    <textarea asp-for="AmenitiesText" class="form-control" rows="6" placeholder="Enter amenities, one per line:&#10;WiFi&#10;Air Conditioning&#10;Mini Bar&#10;TV&#10;Room Service"></textarea>
+                                    <span asp-validation-for="AmenitiesText" class="text-danger"></span>
+                                    <div class="form-text">Enter each amenity on a new line</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-12">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <a asp-action="Details" asp-route-id="@Model.RoomId" class="btn btn-secondary">
+                                            <i class="fas fa-arrow-left"></i> Back to Details
+                                        </a>
+                                    </div>
+                                    <div>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save"></i> Update Room
+                                        </button>
+                                        @if (!Model.HasActiveBookings)
+                                        {
+                                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                                <i class="fas fa-trash"></i> Delete Room
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Preview Section -->
+            <div class="card mt-4" id="previewCard">
+                <div class="card-header">
+                    <h5>Room Preview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div><strong>Room Type:</strong> <span id="previewRoomType">@Model.RoomType</span></div>
+                            <div><strong>Capacity:</strong> <span id="previewCapacity">@Model.Capacity</span> guests</div>
+                            <div><strong>Base Price:</strong> £<span id="previewPrice">@Model.BasePrice</span>/night</div>
+                            <div><strong>Status:</strong> <span id="previewStatus">@(Model.IsActive ? "Active" : "Inactive")</span></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div><strong>Description:</strong></div>
+                            <p id="previewDescription" class="text-muted">@Model.Description</p>
+                            <div><strong>Amenities:</strong></div>
+                            <div id="previewAmenities">
+                                @if (Model.Amenities.Any())
+                                {
+                                    @foreach (var amenity in Model.Amenities)
+                                    {
+                                        <span class="badge bg-info me-1">@amenity</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+@if (!Model.HasActiveBookings)
+{
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Delete Room</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to delete <strong>@Model.RoomType (Room @Model.RoomId)</strong>?
+                    <br><br>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        This action cannot be undone. The room will be permanently removed from the system.
+                    </div>
+                    @if (Model.TotalBookings > 0)
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            This room has <strong>@Model.TotalBookings</strong> historical bookings, but no active bookings.
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form asp-action="Delete" asp-route-id="@Model.RoomId" method="post" style="display: inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger">Delete Room</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        function updatePreview() {
+            const roomType = document.getElementById('RoomType').value;
+            const capacity = document.getElementById('Capacity').value;
+            const basePrice = document.getElementById('BasePrice').value;
+            const isActive = document.getElementById('IsActive').checked;
+            const description = document.getElementById('Description').value;
+            const amenitiesText = document.getElementById('AmenitiesText').value;
+            
+            // Update preview values
+            document.getElementById('previewRoomType').textContent = roomType || '-';
+            document.getElementById('previewCapacity').textContent = capacity || '-';
+            document.getElementById('previewPrice').textContent = basePrice || '-';
+            document.getElementById('previewStatus').textContent = isActive ? 'Active' : 'Inactive';
+            document.getElementById('previewDescription').textContent = description || '-';
+            
+            // Update amenities
+            const amenitiesDiv = document.getElementById('previewAmenities');
+            if (amenitiesText) {
+                const amenities = amenitiesText.split('\n')
+                    .map(a => a.trim())
+                    .filter(a => a.length > 0);
+                
+                if (amenities.length > 0) {
+                    amenitiesDiv.innerHTML = amenities
+                        .map(amenity => `<span class="badge bg-info me-1">${amenity}</span>`)
+                        .join('');
+                } else {
+                    amenitiesDiv.textContent = '-';
+                }
+            } else {
+                amenitiesDiv.textContent = '-';
+            }
+        }
+
+        // Add event listeners for real-time preview
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = ['RoomType', 'Capacity', 'BasePrice', 'IsActive', 'Description', 'AmenitiesText'];
+            
+            inputs.forEach(function(inputId) {
+                const element = document.getElementById(inputId);
+                if (element) {
+                    element.addEventListener('input', updatePreview);
+                    element.addEventListener('change', updatePreview);
+                }
+            });
+        });
+    </script>
+} 
