@@ -1,0 +1,9 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/design documentation
+/HotelBookingTool/my.md
+/latest-v1.md
+/latest-v2.md
+/latest.md
